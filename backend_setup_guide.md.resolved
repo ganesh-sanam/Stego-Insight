@@ -1,0 +1,91 @@
+# Steganalysis Backend: Pin-to-Pin Complete Setup Guide
+
+This guide covers everything you need to successfully replicate the backend API, machine learning integration, and local generative AI (LLM) on a fresh system.
+
+## 1. Operating System Prerequisites
+Make sure the target system has these installed before you begin:
+- **Python 3.9+** (added to System PATH)
+- **Ollama** (Download and install from [ollama.com](https://ollama.com))
+- **Git** (optional, for copying your repository easily)
+
+---
+
+## 2. Directory Structure Setup
+When moving the code to a new system, your project absolutely must have this exact folder and file structure for the Python code to run correctly without breaking:
+
+```text
+STEGO-ANV/
+├── main.py                     # The FastAPI entrypoint
+├── models/                     # Your trained ML models
+│   ├── log_model.pkl
+│   ├── rf_model.pkl
+│   └── scaler.pkl
+├── features/                   # Data used alongside the models
+│   └── dataset_features.csv
+├── scripts/                    # Your core Python logic
+│   ├── predict_and_explain.py  # Model inference + Ollama Integration
+│   └── feature_extract.py      # Extracts stats from the image
+└── uploads/                    # Folder for temporary files from frontend
+```
+
+---
+
+## 3. Python Environment Setup
+It is highly recommended to isolate your code in a Virtual Environment so packages don't conflict with the target system. 
+
+1. **Open a terminal** and navigate into the `STEGO-ANV` repository.
+2. **Create the virtual environment**:
+   ```bash
+   python -m venv venv
+   ```
+3. **Activate the environment**:
+   - **Windows:** [.\venv\Scripts\activate](file:///c:/Users/ganes/Desktop/STEGO-ANV/venv/Scripts/activate)
+   - **Mac/Linux:** `source venv/bin/activate`
+
+---
+
+## 4. Install Required Python Libraries
+Once your virtual environment is activated (you will see [(venv)](file:///c:/Users/ganes/Desktop/STEGO-ANV/frontend/src/App.jsx#12-27) in your terminal), install all the required Python packages exactly like this:
+
+```bash
+pip install fastapi uvicorn scikit-learn opencv-python-headless numpy pandas requests python-multipart joblib
+```
+
+> [!IMPORTANT]  
+> If you have a [requirements.txt](file:///c:/Users/ganes/Desktop/STEGO-ANV/requirements.txt) file, you can simply run: `pip install -r requirements.txt` instead.
+
+---
+
+## 5. Setting Up the Local LLM (Ollama)
+The FastAPI backend depends on the `phi3:latest` model to generate explanations. This does not install automatically; you must manually download it via terminal on the new machine:
+
+1. **Ensure Ollama is running** in the background (check your system tray/menu bar).
+2. **Open a new terminal window** (doesn't need to be in the venv) and run:
+   ```bash
+   ollama pull phi3:latest
+   ```
+This will download the AI model (~2.3GB). Let it finish up to 100%. Once downloaded, Ollama handles the REST API internally on port `11434`.
+
+---
+
+## 6. Running the Backend Server
+Now that dependencies, ML models, and the LLM are installed, you can start the FastAPI server.
+
+1. **Go back to your activated [(venv)](file:///c:/Users/ganes/Desktop/STEGO-ANV/frontend/src/App.jsx#12-27) terminal.**
+2. **Run Uvicorn:**
+   ```bash
+   python -m uvicorn main:app --reload
+   ```
+
+The backend is now successfully running and listening for frontend requests at: `http://localhost:8000`.
+
+---
+
+## 7. Connecting Frontend to the New Backend
+To link your React frontend to this fresh backend setup:
+- If the frontend is running on the **same machine**, the code (`http://localhost:8000/analyze/`) will work instantly.
+- If the backend is running on a **completely different IP address** on your network, you only need to change the API URL inside [frontend/src/pages/AnalysisPage.jsx](file:///c:/Users/ganes/Desktop/STEGO-ANV/frontend/src/pages/AnalysisPage.jsx):
+  ```javascript
+  // Change localhost to the IP address of the new machine hosting the backend
+  const response = await fetch("http://192.168.1.100:8000/analyze/", { ... })
+  ```

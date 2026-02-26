@@ -1,12 +1,13 @@
 import os
 import pandas as pd
 import numpy as np
+import joblib
 
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, classification_report
+from sklearn.metrics import f1_score, roc_auc_score, classification_report
 
 # ---------------------------------------------------
 # Load Dataset
@@ -27,13 +28,9 @@ stego_df = df[df["label"] == 1]
 print("Cover samples :", len(cover_df))
 print("Stego samples :", len(stego_df))
 
-# Downsample stego to match cover count
 stego_downsampled = stego_df.sample(n=len(cover_df), random_state=42)
 
-# Combine
 balanced_df = pd.concat([cover_df, stego_downsampled])
-
-# Shuffle
 balanced_df = balanced_df.sample(frac=1, random_state=42).reset_index(drop=True)
 
 print("Balanced dataset size:", len(balanced_df))
@@ -52,7 +49,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 )
 
 # ---------------------------------------------------
-# Standardization (for Logistic Regression)
+# Standardization (Needed for Logistic Regression)
 # ---------------------------------------------------
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
@@ -93,20 +90,28 @@ print("\nRandom Forest")
 print("F1  :", round(rf_f1, 4))
 print("AUC :", round(rf_auc, 4))
 
+# ---------------------------------------------------
+# Select Best Model
+# ---------------------------------------------------
 if (rf_f1 + rf_auc) > (log_f1 + log_auc):
-    print("\n✅ Best Model: Random Forest")
-    print(classification_report(y_test, rf_preds))
+    best_model = rf_model
+    best_model_name = "Random Forest"
 else:
-    print("\n✅ Best Model: Logistic Regression")
-    print(classification_report(y_test, log_preds))
+    best_model = log_model
+    best_model_name = "Logistic Regression"
 
-import joblib
+print(f"\n✅ Best Model Selected: {best_model_name}")
+print(classification_report(y_test, 
+      rf_preds if best_model_name == "Random Forest" else log_preds))
 
+# ---------------------------------------------------
+# Save Model + Scaler
+# ---------------------------------------------------
 model_dir = os.path.join(BASE_DIR, "models")
 os.makedirs(model_dir, exist_ok=True)
 
-joblib.dump(log_model, os.path.join(model_dir, "log_model.pkl"))
-joblib.dump(rf_model, os.path.join(model_dir, "rf_model.pkl"))
+joblib.dump(best_model, os.path.join(model_dir, "best_model.pkl"))
 joblib.dump(scaler, os.path.join(model_dir, "scaler.pkl"))
 
-print("Models saved successfully.")
+print("\n✅ Best model saved at models/best_model.pkl")
+print("✅ Scaler saved at models/scaler.pkl")

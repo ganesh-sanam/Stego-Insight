@@ -168,7 +168,11 @@ def generate_explanation(prompt):
             json={
                 "model": "phi3:latest",   # ← IMPORTANT FIX
                 "prompt": prompt,
-                "stream": False
+                "stream": False,
+                "options": {
+                    "temperature": 0.2,
+                    "num_predict": 200
+                }
             },
             timeout=60
         )
